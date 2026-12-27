@@ -1,0 +1,20 @@
+{
+  "ads": [],
+  "flags": [],
+  "ijk": [],
+  "lives": [],
+  "parses": [],
+  "sites": [
+    {
+      "api": "https://raw.githubusercontent.com/Akas00745/yingxia-sources/main/pornavhd/pornavhd.py",
+      "changeable": 1,
+      "filterable": 1,
+      "key": "pornavhd",
+      "name": "PornavHD",
+      "quickSearch": 1,
+      "searchable": 1,
+      "type": 3
+    }
+  ],
+  "spider": ""
+}

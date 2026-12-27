@@ -1,0 +1,56 @@
+[
+  {
+    "bookSourceName": "5A相册",
+    "bookSourceGroup": "自定义",
+    "bookSourceComment": "girl.iaaaaa.com 相册源（小说源版）：点登录页的「网页登录」，在打开的网页里过 Cloudflare 和验证码并登录，成功后点「完成」即可看图。凭证过期会自动用保留的登录状态续期。相册当书、图片当正文，每章 50 张。",
+    "bookSourceType": 0,
+    "bookSourceUrl": "https://girl.iaaaaa.com",
+    "bookUrlPattern": "https://girl-api\\.iaaaaa\\.com/gallery/.*",
+    "customOrder": 0,
+    "enabled": true,
+    "enabledExplore": true,
+    "enabledCookieJar": true,
+    "concurrentRate": "1",
+    "respondTime": 15000,
+    "searchUrl": "https://girl-api.iaaaaa.com/gallery/search?keyword={{key}}&page={{page}}&page_size=20",
+    "exploreUrl": "[{\"title\": \"最新相册\", \"url\": \"https://girl-api.iaaaaa.com/gallery?page={{page}}&page_size=20\", \"style\": {\"layout_flexBasisPercent\": 1, \"layout_flexGrow\": 1, \"layout_flexShrink\": 1}}]",
+    "loginUrl": "function webLogin() {\n    var api = \"https://girl-api.iaaaaa.com\";\n    var r1 = java.get(api + \"/auth/login\", { \"User-Agent\": GIRL_UA, \"Referer\": \"https://girl.iaaaaa.com/\" });\n    var authUrl = r1.url();\n    if (authUrl.indexOf(\"auth.yiove.com\") < 0) {\n        throw \"打开登录页失败，请稍后再试\";\n    }\n    java.startBrowserAwait(authUrl);\n    girlExchange();\n    java.toast(\"登录成功\");\n}\nfunction login() {\n    webLogin();\n}",
+    "loginUi": "[{\"name\": \"网页登录\", \"type\": \"button\", \"action\": \"webLogin()\"}, {\"name\": \"点「网页登录」会打开登录网页，自己过 Cloudflare 和验证码；登录成功后点右上角「完成」\", \"type\": \"label\"}]",
+    "loginCheckJs": "// 相册详情没图（未登录/凭证过期）时，用保留的 Yiove Cookie 静默换新凭证再重试一次\n(function () {\n    try {\n        var url = String(result.url());\n        if (url.indexOf(\"girl-api.iaaaaa.com/gallery/\") < 0) return result;\n        var body = String(result.body());\n        var d = JSON.parse(body);\n        if (!d || !d.id || (d.images && d.images.length)) return result;\n        if (!java.getCookie(\"https://auth.yiove.com\", null)) return result;\n        var last = cache.get(\"girl_relogin_at\");\n        if (last && Date.now() - Number(last) < 60000) return result;\n        cache.put(\"girl_relogin_at\", String(Date.now()));\n        girlExchange();\n        return java.connect(url);\n    } catch (e) {\n        return result;\n    }\n})()",
+    "header": "{\"User-Agent\": \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1\", \"Referer\": \"https://girl.iaaaaa.com/\"}",
+    "jsLib": "var GIRL_UA = \"Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1\";\nfunction imgUrl(id) {\n    if (!id) return \"\";\n    if (String(id).indexOf(\"http\") === 0) return id;\n    var h = 0;\n    for (var i = 0; i < id.length; i++) h = (h + id.charCodeAt(i)) % 4;\n    return \"https://i\" + h + \".wp.com/girl-api.iaaaaa.com/gallery/redirect/\" + id;\n}\n// 用已保留的 Yiove 登录 Cookie 换 5A 的 access_token，存为登录头\nfunction girlExchange() {\n    var api = \"https://girl-api.iaaaaa.com\";\n    var headers = { \"User-Agent\": GIRL_UA, \"Referer\": \"https://girl.iaaaaa.com/\" };\n    var r1 = java.get(api + \"/auth/login\", headers);\n    var authUrl = r1.url();\n    var state = (authUrl.match(/[?&]state=([^&]+)/) || [])[1];\n    if (!state) throw \"获取登录地址失败（\" + r1.code() + \"）\";\n    var r2 = java.get(authUrl, headers);\n    var finalUrl = r2.url();\n    var code = (finalUrl.match(/[?&]code=([^&]+)/) || [])[1];\n    if (!code) {\n        var names = String(java.getCookie(\"https://auth.yiove.com\", null) || \"\").split(\";\").map(function (x) { return x.split(\"=\")[0].trim(); }).join(\",\");\n        throw \"登录状态没被接受：停在 \" + finalUrl.split(\"?\")[0] + \"，已保留Cookie：\" + (names || \"无\");\n    }\n    var r3 = java.get(api + \"/auth/callback?code=\" + code + \"&state=\" + state, headers);\n    var data = JSON.parse(r3.body());\n    if (!data.access_token) throw \"换取登录凭证失败（\" + r3.code() + \"）：\" + String(r3.body()).slice(0, 120);\n    source.putLoginHeader(JSON.stringify({ \"Authorization\": \"Bearer \" + data.access_token }));\n    return data.access_token;\n}",
+    "ruleSearch": {
+      "bookList": "@js:JSON.parse(result).items",
+      "name": "title",
+      "author": "author",
+      "coverUrl": "@js:imgUrl(result.cover_url)",
+      "bookUrl": "@js:\"https://girl-api.iaaaaa.com/gallery/\" + result.id",
+      "intro": "@js:result.image_count + \" 图 · \" + result.view_count + \" 浏览\"",
+      "kind": "@js:\"5A相册\""
+    },
+    "ruleExplore": {
+      "bookList": "@js:JSON.parse(result).items",
+      "name": "title",
+      "author": "author",
+      "coverUrl": "@js:imgUrl(result.cover_url)",
+      "bookUrl": "@js:\"https://girl-api.iaaaaa.com/gallery/\" + result.id",
+      "intro": "@js:result.image_count + \" 图 · \" + result.view_count + \" 浏览\"",
+      "kind": "@js:\"5A相册\""
+    },
+    "ruleBookInfo": {
+      "name": "$.title",
+      "author": "$.author",
+      "coverUrl": "@js:imgUrl(JSON.parse(result).cover_url)",
+      "intro": "@js:var d = JSON.parse(result); d.image_count + \" 图 · \" + d.view_count + \" 浏览\"",
+      "tocUrl": "@js:baseUrl"
+    },
+    "ruleToc": {
+      "chapterList": "@js:var d = JSON.parse(result); var total = d.image_count || 0; var n = Math.max(1, Math.ceil(total / 50)); var a = []; for (var i = 0; i < n; i++) { a.push({ title: \"图片 \" + (i * 50 + 1) + \"-\" + Math.min(total, (i + 1) * 50), url: baseUrl + \"?chunk=\" + (i + 1) }); } a",
+      "chapterName": "title",
+      "chapterUrl": "url"
+    },
+    "ruleContent": {
+      "content": "@js:var d = JSON.parse(result); var imgs = d.images || []; if (!imgs.length) { \"未登录或登录已过期：请到这个源的登录页点「网页登录」，在打开的网页里登录成功后点「完成」，再重新打开相册。\"; } else { var m = (String(chapter.url).match(/chunk=(\\d+)/) || [])[1]; var idx = m ? parseInt(m) - 1 : 0; imgs.slice(idx * 50, (idx + 1) * 50).map(function (id) { return '<img src=\"' + imgUrl(id) + '\">'; }).join(\"\\n\"); }"
+    }
+  }
+]
