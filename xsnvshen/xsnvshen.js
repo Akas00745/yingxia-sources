@@ -6,10 +6,31 @@
 class XsNvShen extends ComicSource {
     name = "秀色女神"
     key = "xsnvshen"
-    version = "2.1.0"
+    version = "2.2.0"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/Akas00745/yingxia-sources/main/xsnvshen/xsnvshen.js"
     base = "https://m.xsnvshen.com"
+
+    settings = {
+        diag: {
+            title: "诊断（把结果截图发我）",
+            type: "callback",
+            buttonText: "运行",
+            callback: async () => {
+                const paths = ["/album/hd/147/", "/album/t183/", "/album/55133"];
+                let out = "";
+                for (const path of paths) {
+                    try {
+                        const res = await Network.get(this.base + path, this.headers);
+                        const body = res.body || "";
+                        const title = (body.match(/<title>([^<]{0,30})/) || [])[1] || "?";
+                        out += `${path} 状态${res.status} 长${body.length} 标题:${title} 图集链接${(body.match(/href="\/album\/\d+"/g) || []).length} datafull${(body.match(/datafull/g) || []).length}\n`;
+                    } catch (e) { out += `${path} 失败:${e}\n`; }
+                }
+                throw out;
+            },
+        },
+    }
 
     get headers() {
         return {
