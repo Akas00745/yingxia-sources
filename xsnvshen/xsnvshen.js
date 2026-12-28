@@ -6,7 +6,7 @@
 class XsNvShen extends ComicSource {
     name = "秀色女神"
     key = "xsnvshen"
-    version = "2.3.0"
+    version = "2.4.0"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/Akas00745/yingxia-sources/main/xsnvshen/xsnvshen.js"
     base = "https://m.xsnvshen.com"
@@ -17,7 +17,7 @@ class XsNvShen extends ComicSource {
             type: "callback",
             buttonText: "运行",
             callback: async () => {
-                const paths = ["/album/t183/", "/album/55133"];
+                const paths = ["/album/55133"];
                 let out = "";
                 for (const path of paths) {
                     try {
@@ -132,8 +132,13 @@ class XsNvShen extends ComicSource {
         enableRankingPage: false,
     }
 
+    categoryMap = {"高清推荐": "/album/hd/", "秀人网": "/album/t147/", "爱蜜社": "/album/t1/", "头条女神": "/album/t89/", "美媛馆": "/album/t102/", "DGC套图": "/album/t111/", "嗲囡囡": "/album/t113/", "波萝社": "/album/t119/", "魅妍社": "/album/t122/", "爱尤物": "/album/t127/", "尤果网": "/album/t162/", "推女神": "/album/t192/", "丁字裤": "/album/t167/", "比基尼": "/album/t138/", "黑丝": "/album/t183/", "内衣": "/album/t175/", "湿身": "/album/t189/", "旗袍": "/album/t140/", "肚兜": "/album/t146/", "空姐": "/album/t151/", "护士": "/album/t168/", "和服": "/album/t173/", "制服": "/album/t93/", "校服": "/album/t97/", "女仆": "/album/t115/", "瑜伽服": "/album/t195/", "婚纱": "/album/t196/", "拳击宝贝": "/album/t184/", "角色扮演": "/album/t187/", "足球宝贝": "/album/t112/", "篮球宝贝": "/album/t186/", "性感": "/album/t2/", "诱惑": "/album/t96/", "气质": "/album/t104/", "清纯": "/album/t107/", "冷艳": "/album/t123/", "野性": "/album/t141/", "萌系": "/album/t114/", "极品": "/album/t128/", "萝莉": "/album/t171/", "童颜巨乳": "/album/t100/", "大尺度": "/album/t178/", "骨感": "/album/t88/", "美臀": "/album/t95/", "肉感": "/album/t185/", "美腿": "/album/t166/", "清新": "/album/t137/", "白嫩": "/album/t130/", "尤物": "/album/t149/", "小麦色": "/album/t101/", "波涛胸涌": "/album/t131/", "人间胸器": "/album/t143/", "街拍": "/album/t160/", "浴室": "/album/t116/", "户外": "/album/t126/", "沙滩": "/album/t169/", "泳池": "/album/t190/", "家居": "/album/t161/", "私房照": "/album/t176/", "中国内地": "/album/t92/", "香港": "/album/t155/", "澳门": "/album/t152/", "台湾": "/album/t165/", "日本": "/album/t108/", "韩国": "/album/t180/", "马来西亚": "/album/t90/", "泰国": "/album/t156/", "欧美": "/album/t150/", "混血": "/album/t191/", "尤蜜荟": "/album/t133/", "蜜桃社": "/album/t110/", "尤物馆": "/album/t91/", "推女郎": "/album/t120/", "兔几盟": "/album/t121/", "青豆客": "/album/t163/", "克拉女神": "/album/t94/", "御女郎": "/album/t105/", "优星馆": "/album/t135/", "星乐园": "/album/t134/", "语画界": "/album/t193/", "影私荟": "/album/t164/", "治愈系": "/album/t170/", "糖果画报": "/album/t144/", "顽味生活": "/album/t182/", "飞图网": "/album/t109/", "激萌文化": "/album/t125/", "模范学院": "/album/t154/", "花の颜": "/album/t136/", "YS-Web套图": "/album/t172/", "Young Champion": "/album/t117/", "Bomb.tv": "/album/t132/", "Sabra.net": "/album/t142/", "Weekly Young Jump": "/album/t174/", "Weekly Big Comic Spirits": "/album/t177/", "@misty": "/album/t181/", "Weekly Playboy": "/album/t188/", "Young Magazine": "/album/t145/"}
+
     categoryComics = {
-        load: async (category, param, options, page) => this.loadPath(param, page),
+        load: async (category, param, options, page) => {
+            const path = (param && param.startsWith("/album/")) ? param : (this.categoryMap[category] || "/album/");
+            return this.loadPath(path, page);
+        },
     }
 
     search = {
