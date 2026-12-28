@@ -1,12 +1,12 @@
 /** @type {import('./_venera_.js')} */
 // 秀色女神 (m.xsnvshen.com) 映匣漫画源 v2：图集 = 漫画，图片 = 页面。免登录。
 // 分类按站点结构分组：高清套图 / 着装 / 风格 / 体征 / 场景 / 地域 / 机构。
-// 图片用 thumb_600x900（无防盗链），原图有 Referer 校验在映匣里会 403。
+// 原图有 Referer 防盗链：配合 QX 脚本 xsnvshen-referer.js 注入图集页 Referer。
 
 class XsNvShen extends ComicSource {
     name = "秀色女神"
     key = "xsnvshen"
-    version = "2.0.0"
+    version = "2.1.0"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/Akas00745/yingxia-sources/main/xsnvshen/xsnvshen.js"
     base = "https://m.xsnvshen.com"
@@ -140,7 +140,7 @@ class XsNvShen extends ComicSource {
             for (let p = 1; p <= 30; p++) {
                 const html = await this.fetchHtml(p > 1 ? `/album/${comicId}?p=${p}` : `/album/${comicId}`);
                 let added = 0;
-                const re = /src="(?:https?:)?(\/\/img\.xsnvshen\.com\/thumb_600x900\/album\/\d+\/\d+\/\d+\.jpg)"/g;
+                const re = /datafull="(?:https?:)?(\/\/img\.xsnvshen\.com\/album\/\d+\/\d+\/\d+\.jpg)"/g;
                 let m;
                 while ((m = re.exec(html)) !== null) {
                     const u = "https:" + m[1];
