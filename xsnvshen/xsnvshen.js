@@ -6,7 +6,7 @@
 class XsNvShen extends ComicSource {
     name = "秀色女神"
     key = "xsnvshen"
-    version = "2.5.0"
+    version = "2.6.0"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/Akas00745/yingxia-sources/main/xsnvshen/xsnvshen.js"
     base = "https://m.xsnvshen.com"
@@ -137,7 +137,9 @@ class XsNvShen extends ComicSource {
     categoryComics = {
         load: async (category, param, options, page) => {
             const path = (param && param.startsWith("/album/")) ? param : (this.categoryMap[category] || "/album/");
-            return this.loadPath(path, page);
+            const r = await this.loadPath(path, page);
+            if (!r.comics.length) throw `分类[${category}] 参数[${param}] 路径[${path}] 页[${page}] 解析0`;
+            return r;
         },
     }
 
