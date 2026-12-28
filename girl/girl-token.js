@@ -1,4 +1,4 @@
-// 5A相册 token 抓取/注入/自动续期 (v5 诊断版)
+// 5A相册 token 抓取/注入/自动续期 (v7)
 // 规则1: ^https://girl-api\.iaaaaa\.com/ url script-request-header girl-token.js
 // 规则2: ^https://girl-api\.iaaaaa\.com/auth/callback url script-response-body girl-token.js
 // 规则3: ^https://auth\.yiove\.com/ url script-request-header girl-token.js
@@ -76,18 +76,53 @@ function follow(url, cookie, depth) {
     });
 }
 
+function qparam(url, name) {
+  const m = url.match(new RegExp("[?&]" + name + "=([^&]+)"));
+  return m ? decodeURIComponent(m[1]) : "";
+}
 function silentRelogin() {
   const cookie = $prefs.valueForKey(CKEY);
   if (!cookie) { diag = "无登录状态"; return Promise.resolve(""); }
+  const appInfo = $prefs.valueForKey("girl_yiove_app");
+  if (!appInfo) { diag = "未保存应用信息,请在Safari登录一次5A"; return Promise.resolve(""); }
   diag = "";
-  return follow("https://girl-api.iaaaaa.com/auth/login", cookie, 0)
-    .then((res) => {
-      if (res.cookie && res.cookie !== cookie) $prefs.setValueForKey(res.cookie, CKEY);
-      if (!res.code) throw new Error("no code");
+  const opts = { redirection: false };
+  return $task.fetch({ url: "https://girl-api.iaaaaa.com/auth/login", headers: { "User-Agent": UA }, opts })
+    .then((r1) => {
+      const loc = headerOf(r1, "location");
+      diag += "0:" + statusOf(r1) + " ";
+      if (!loc) throw new Error("no authorize url");
+      const body = JSON.parse(appInfo);
+      const qs = "clientId=" + encodeURIComponent(qparam(loc, "client_id")) +
+        "&responseType=" + encodeURIComponent(qparam(loc, "response_type") || "code") +
+        "&redirectUri=" + encodeURIComponent(qparam(loc, "redirect_uri")) +
+        "&type=" + encodeURIComponent(body.type || "login") +
+        "&scope=" + encodeURIComponent(qparam(loc, "scope")) +
+        "&state=" + encodeURIComponent(qparam(loc, "state"));
       return $task.fetch({
-        url: "https://girl-api.iaaaaa.com/auth/callback?code=" + res.code + "&state=" + res.state,
+        url: "https://auth.yiove.com/api/login?" + qs,
+        method: "POST",
+        headers: { "User-Agent": UA, "Cookie": cookie, "Content-Type": "application/json", "Referer": loc },
+        body: JSON.stringify(body),
+        opts
+      }).then((r2) => ({ r2, state: qparam(loc, "state") }));
+    })
+    .then(({ r2, state }) => {
+      diag += "1:" + statusOf(r2) + " ";
+      const setC = headerOf(r2, "set-cookie");
+      if (setC) $prefs.setValueForKey(mergeCookie(cookie, setC), CKEY);
+      let code = "";
+      try {
+        const data = JSON.parse(r2.body);
+        const target = typeof data.data === "string" ? data.data : "";
+        code = qparam(target, "code") || data.data2 || "";
+        if (!code) diag += "msg:" + (data.msg || data.status || "?") + " ";
+      } catch (e) { diag += "非JSON "; }
+      if (!code) throw new Error("no code");
+      return $task.fetch({
+        url: "https://girl-api.iaaaaa.com/auth/callback?code=" + encodeURIComponent(code) + "&state=" + encodeURIComponent(state),
         headers: { "User-Agent": UA, "Referer": "https://girl.iaaaaa.com/" },
-        opts: { redirection: false }
+        opts
       });
     })
     .then((r) => {
@@ -118,19 +153,17 @@ if (typeof $response !== "undefined" && $response.body) {
     $prefs.setValueForKey(cookie, CKEY);
     $notify("5A相册", "已保存登录状态", "凭证过期后将自动续期，无需再登录");
   }
-  const yauth = $request.headers["Authorization"] || $request.headers["authorization"] || "";
-  if (yauth && $prefs.valueForKey("girl_yiove_auth") !== yauth) {
-    $prefs.setValueForKey(yauth, "girl_yiove_auth");
-    $notify("5A诊断", "抓到 yiove 令牌", "长度 " + yauth.length + " 路径 " + $request.url.split("?")[0].split("/").slice(3).join("/"));
-  }
-  if ($request.url.indexOf("/api/") !== -1) {
-    $notify("5A诊断", "yiove接口", ($request.method || "") + " " + $request.url.split("?")[0].split("/").slice(3).join("/"));
-  }
-  if ($request.url.indexOf("/api/login") !== -1) {
-    let keys = "";
-    try { keys = Object.keys(JSON.parse($request.body || "{}")).join(","); } catch (e) { keys = "非JSON"; }
-    const q = ($request.url.split("?")[1] || "").split("&").map((s) => s.split("=")[0]).join(",");
-    $notify("5A诊断", "登录请求结构", "参数:" + q + " 字段:" + keys);
+  if ($request.url.indexOf("/api/login") !== -1 && $request.body) {
+    try {
+      const b = JSON.parse($request.body);
+      if (b.application) {
+        const info = JSON.stringify({ application: b.application, organization: b.organization || "", language: b.language || "zh", type: b.type || "login" });
+        if ($prefs.valueForKey("girl_yiove_app") !== info) {
+          $prefs.setValueForKey(info, "girl_yiove_app");
+          $notify("5A相册", "已保存自动续期信息", "现在打开映匣即可验证续期");
+        }
+      }
+    } catch (e) {}
   }
   $done({});
 } else {
@@ -146,7 +179,7 @@ if (typeof $response !== "undefined" && $response.body) {
   } else {
     const saved = $prefs.valueForKey(KEY);
     const exp = saved ? jwtExp(saved) : 0;
-    if (saved && exp > Date.now() + 300000) {
+    if (saved && exp > Date.now() + 6900000) {
       headers["Authorization"] = saved;
       $done({ headers });
     } else {
