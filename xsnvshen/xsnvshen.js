@@ -6,7 +6,7 @@
 class XsNvShen extends ComicSource {
     name = "秀色女神"
     key = "xsnvshen"
-    version = "2.8.0"
+    version = "2.9.0"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/Akas00745/yingxia-sources/main/xsnvshen/xsnvshen.js"
     base = "https://m.xsnvshen.com"
@@ -56,7 +56,7 @@ class XsNvShen extends ComicSource {
             comics.push(new Comic({
                 id: m[1],
                 title: m[3],
-                cover: m[2].startsWith("//") ? "https:" + m[2] : m[2],
+                cover: (m[2].startsWith("//") ? "https:" + m[2] : m[2]).replace(/thumb_\d+x\d+/, "thumb_600x900").replace(/cover\.jpg$/, "000.jpg"),
             }));
         }
         return comics;
