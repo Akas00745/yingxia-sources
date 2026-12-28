@@ -123,6 +123,9 @@ if (typeof $response !== "undefined" && $response.body) {
     $prefs.setValueForKey(yauth, "girl_yiove_auth");
     $notify("5A诊断", "抓到 yiove 令牌", "长度 " + yauth.length + " 路径 " + $request.url.split("?")[0].split("/").slice(3).join("/"));
   }
+  if ($request.url.indexOf("/api/") !== -1) {
+    $notify("5A诊断", "yiove接口", ($request.method || "") + " " + $request.url.split("?")[0].split("/").slice(3).join("/"));
+  }
   if ($request.url.indexOf("/api/login") !== -1) {
     let keys = "";
     try { keys = Object.keys(JSON.parse($request.body || "{}")).join(","); } catch (e) { keys = "非JSON"; }
