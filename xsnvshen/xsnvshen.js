@@ -4,7 +4,7 @@
 class XsNvShen extends ComicSource {
     name = "秀色女神"
     key = "xsnvshen"
-    version = "1.1.0"
+    version = "1.2.0"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/Akas00745/yingxia-sources/main/xsnvshen/xsnvshen.js"
     base = "https://m.xsnvshen.com"
@@ -135,8 +135,8 @@ class XsNvShen extends ComicSource {
             return { images };
         },
 
-        onImageLoad: (url, comicId, epId) => ({ headers: { "Referer": this.base + "/" } }),
-        onThumbnailLoad: (url) => ({ headers: { "Referer": this.base + "/" } }),
+        onImageLoad: (url, comicId, epId) => ({ headers: { "Referer": `${this.base}/album/${comicId}`, "User-Agent": this.headers["User-Agent"] } }),
+        onThumbnailLoad: (url) => ({ headers: { "Referer": this.base + "/album/", "User-Agent": this.headers["User-Agent"] } }),
 
         link: {
             domains: ["m.xsnvshen.com", "www.xsnvshen.com"],
