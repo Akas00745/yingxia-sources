@@ -1,4 +1,4 @@
-// 5A相册 token 抓取/注入/自动续期 (v8)
+// 5A相册 token 抓取/注入/自动续期 (v9)
 // 规则1: ^https://girl-api\.iaaaaa\.com/ url script-request-header girl-token.js
 // 规则2: ^https://girl-api\.iaaaaa\.com/auth/callback url script-response-body girl-token.js
 // 规则3: ^https://auth\.yiove\.com/ url script-request-header girl-token.js
@@ -115,7 +115,7 @@ function silentRelogin() {
       try {
         const data = JSON.parse(r2.body);
         const m = (r2.body || "").match(/[?&]code=([A-Za-z0-9._-]+)/);
-        code = m ? m[1] : "";
+        code = m ? m[1] : (typeof data.data === "string" && /^[A-Za-z0-9._-]{10,}$/.test(data.data) ? data.data : "");
         if (!code) {
           const shape = ["data", "data2", "data3"].map((k) => k + ":" + (typeof data[k]) + (typeof data[k] === "string" ? data[k].length : "")).join(",");
           diag += "shape:" + shape + " keys:" + Object.keys(data).join(",") + " ";
