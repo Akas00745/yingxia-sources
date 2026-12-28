@@ -1,4 +1,4 @@
-// 5A相册 token 抓取/注入/自动续期 (v3)
+// 5A相册 token 抓取/注入/自动续期 (v4)
 // 规则1: ^https://girl-api\.iaaaaa\.com/ url script-request-header girl-token.js
 // 规则2: ^https://girl-api\.iaaaaa\.com/auth/callback url script-response-body girl-token.js
 // 规则3: ^https://auth\.yiove\.com/ url script-request-header girl-token.js
@@ -6,8 +6,8 @@
 const KEY = "girl_access_token";
 const RKEY = "girl_refresh_token";
 const CKEY = "girl_yiove_cookie";
-const CLIENT_ID = "96a872006b10875c7c03";
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+let diag = "";
 
 function b64decode(s) {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -41,35 +41,63 @@ function headerOf(resp, name) {
   for (const k in h) if (k.toLowerCase() === name) return h[k];
   return "";
 }
+function statusOf(resp) { return resp.statusCode || resp.status || "?"; }
+function absUrl(loc, base) {
+  if (/^https?:\/\//.test(loc)) return loc;
+  const m = base.match(/^(https?:\/\/[^\/]+)/);
+  if (loc.charAt(0) === "/") return m[1] + loc;
+  return base.replace(/\/[^\/]*$/, "/") + loc;
+}
+function mergeCookie(jar, setCookie) {
+  if (!setCookie) return jar;
+  const first = String(setCookie).split(";")[0].trim();
+  const name = first.split("=")[0];
+  if (!name) return jar;
+  const parts = jar ? jar.split(/;\s*/) : [];
+  const kept = parts.filter((p) => p.split("=")[0] !== name);
+  kept.push(first);
+  return kept.join("; ");
+}
 
-// 用 Yiove 登录状态静默换新 token，成功返回 "Bearer xxx"，失败返回 ""
+// 手动跟随重定向链，沿途收集 code/state，合并 Set-Cookie
+function follow(url, cookie, depth) {
+  const opts = { redirection: false };
+  return $task.fetch({ url, headers: { "User-Agent": UA, "Cookie": cookie, "Referer": "https://girl.iaaaaa.com/" }, opts })
+    .then((r) => {
+      const loc = headerOf(r, "location");
+      const host = (url.match(/^https?:\/\/([^\/]+)/) || [])[1] || "";
+      diag += depth + ":" + statusOf(r) + "@" + host + " ";
+      cookie = mergeCookie(cookie, headerOf(r, "set-cookie"));
+      const cm = loc.match(/[?&]code=([^&]+)/);
+      const sm = loc.match(/[?&]state=([^&]+)/);
+      if (cm && sm) return { code: cm[1], state: sm[1], cookie };
+      if (loc && depth < 6) return follow(absUrl(loc, url), cookie, depth + 1);
+      return { code: "", state: "", cookie, body: r.body || "" };
+    });
+}
+
 function silentRelogin() {
   const cookie = $prefs.valueForKey(CKEY);
-  if (!cookie) return Promise.resolve("");
-  const opts = { redirection: false };
-  return $task.fetch({ url: "https://girl-api.iaaaaa.com/auth/login", headers: { "User-Agent": UA }, opts })
-    .then((r1) => {
-      const loc = headerOf(r1, "location");
-      if (!loc) throw new Error("no authorize url");
-      return $task.fetch({ url: loc, headers: { "User-Agent": UA, "Cookie": cookie }, opts });
-    })
-    .then((r2) => {
-      const loc = headerOf(r2, "location");
-      const m = loc.match(/[?&]code=([^&]+)/);
-      const s = loc.match(/[?&]state=([^&]+)/);
-      if (!m || !s) throw new Error("session expired");
+  if (!cookie) { diag = "无登录状态"; return Promise.resolve(""); }
+  diag = "";
+  return follow("https://girl-api.iaaaaa.com/auth/login", cookie, 0)
+    .then((res) => {
+      if (res.cookie && res.cookie !== cookie) $prefs.setValueForKey(res.cookie, CKEY);
+      if (!res.code) throw new Error("no code");
       return $task.fetch({
-        url: "https://girl-api.iaaaaa.com/auth/callback?code=" + m[1] + "&state=" + s[1],
-        headers: { "User-Agent": UA, "Referer": "https://girl.iaaaaa.com/" }, opts
+        url: "https://girl-api.iaaaaa.com/auth/callback?code=" + res.code + "&state=" + res.state,
+        headers: { "User-Agent": UA, "Referer": "https://girl.iaaaaa.com/" },
+        opts: { redirection: false }
       });
     })
-    .then((r3) => {
-      const data = JSON.parse(r3.body);
+    .then((r) => {
+      diag += "cb:" + statusOf(r);
+      const data = JSON.parse(r.body);
       if (!data.access_token) throw new Error("no token");
       if (data.refresh_token) $prefs.setValueForKey(data.refresh_token, RKEY);
       return "Bearer " + data.access_token;
     })
-    .catch(() => "");
+    .catch((e) => { diag += " err:" + (e && e.message ? e.message : e); return ""; });
 }
 
 if (typeof $response !== "undefined" && $response.body) {
@@ -85,7 +113,6 @@ if (typeof $response !== "undefined" && $response.body) {
   } catch (e) {}
   $done({});
 } else if ($request.url.indexOf("auth.yiove.com") !== -1) {
-  // 抓 Yiove 登录状态 Cookie（只存本地，用于静默续期）
   const cookie = $request.headers["Cookie"] || $request.headers["cookie"] || "";
   if (cookie && $prefs.valueForKey(CKEY) !== cookie) {
     $prefs.setValueForKey(cookie, CKEY);
@@ -116,7 +143,7 @@ if (typeof $response !== "undefined" && $response.body) {
           $notify("5A相册", "凭证已自动续期", "有效到 " + fmt(jwtExp(fresh)));
         } else {
           if (saved) headers["Authorization"] = saved;
-          $notify("5A相册", "自动续期失败", "请在 Safari 重新登录一次 5A");
+          $notify("5A相册", "自动续期失败", diag + " 请截图发我排查");
         }
         $done({ headers });
       });
