@@ -1,4 +1,4 @@
-// 5A相册 token 抓取/注入/自动续期 (v4)
+// 5A相册 token 抓取/注入/自动续期 (v5 诊断版)
 // 规则1: ^https://girl-api\.iaaaaa\.com/ url script-request-header girl-token.js
 // 规则2: ^https://girl-api\.iaaaaa\.com/auth/callback url script-response-body girl-token.js
 // 规则3: ^https://auth\.yiove\.com/ url script-request-header girl-token.js
@@ -117,6 +117,17 @@ if (typeof $response !== "undefined" && $response.body) {
   if (cookie && $prefs.valueForKey(CKEY) !== cookie) {
     $prefs.setValueForKey(cookie, CKEY);
     $notify("5A相册", "已保存登录状态", "凭证过期后将自动续期，无需再登录");
+  }
+  const yauth = $request.headers["Authorization"] || $request.headers["authorization"] || "";
+  if (yauth && $prefs.valueForKey("girl_yiove_auth") !== yauth) {
+    $prefs.setValueForKey(yauth, "girl_yiove_auth");
+    $notify("5A诊断", "抓到 yiove 令牌", "长度 " + yauth.length + " 路径 " + $request.url.split("?")[0].split("/").slice(3).join("/"));
+  }
+  if ($request.url.indexOf("/api/login") !== -1) {
+    let keys = "";
+    try { keys = Object.keys(JSON.parse($request.body || "{}")).join(","); } catch (e) { keys = "非JSON"; }
+    const q = ($request.url.split("?")[1] || "").split("&").map((s) => s.split("=")[0]).join(",");
+    $notify("5A诊断", "登录请求结构", "参数:" + q + " 字段:" + keys);
   }
   $done({});
 } else {
