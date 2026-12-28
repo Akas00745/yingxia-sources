@@ -6,7 +6,7 @@
 class XsNvShen extends ComicSource {
     name = "秀色女神"
     key = "xsnvshen"
-    version = "2.7.0"
+    version = "2.8.0"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/Akas00745/yingxia-sources/main/xsnvshen/xsnvshen.js"
     base = "https://m.xsnvshen.com"
@@ -48,7 +48,7 @@ class XsNvShen extends ComicSource {
     parseList(html) {
         const comics = [];
         const seen = new Set();
-        const re = /<a href="\/album\/(\d+)">\s*<div[^>]*>\s*<img[^>]+src="([^"]+)"[^>]*alt="([^"]*)"/g;
+        const re = /<a href=['"]\/album\/(\d+)['"]>\s*<div[^>]*>\s*<img[^>]+src=['"]([^'"]+)['"][^>]*alt=['"]([^'"]*)['"]/g;
         let m;
         while ((m = re.exec(html)) !== null) {
             if (seen.has(m[1])) continue;
@@ -152,7 +152,7 @@ class XsNvShen extends ComicSource {
         loadInfo: async (id) => {
             const html = await this.fetchHtml(`/album/${id}`);
             const title = (html.match(/<title>([^<]+)<\/title>/) || [])[1] || `图集 ${id}`;
-            const girl = html.match(/href="\/girl\/(\d+)"[^>]*>([^<]+)</);
+            const girl = html.match(/href=['"]\/girl\/(\d+)['"][^>]*>([^<]+)</);
             const cover = (html.match(/thumb_600x900\/album\/\d+\/\d+\/000\.jpg/) || [])[0];
             return new ComicDetails({
                 title: title.replace(/_秀色女神$/, ""),
@@ -168,7 +168,7 @@ class XsNvShen extends ComicSource {
             for (let p = 1; p <= 30; p++) {
                 const html = await this.fetchHtml(p > 1 ? `/album/${comicId}?p=${p}` : `/album/${comicId}`);
                 let added = 0;
-                const re = /datafull="(?:https?:)?(\/\/img\.xsnvshen\.com\/album\/\d+\/\d+\/\d+\.jpg)"/g;
+                const re = /datafull=['"](?:https?:)?(\/\/img\.xsnvshen\.com\/album\/\d+\/\d+\/\d+\.jpg)['"]/g;
                 let m;
                 while ((m = re.exec(html)) !== null) {
                     const u = "https:" + m[1];
