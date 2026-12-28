@@ -5,10 +5,25 @@ const KEY = "girl_access_token";
 const RKEY = "girl_refresh_token";
 const CLIENT_ID = "96a872006b10875c7c03";
 
+function b64decode(s) {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let str = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (str.length % 4) str += "=";
+  let out = "";
+  for (let i = 0; i < str.length; i += 4) {
+    const a = chars.indexOf(str[i]), b = chars.indexOf(str[i + 1]);
+    const c = str[i + 2] === "=" ? 64 : chars.indexOf(str[i + 2]);
+    const d = str[i + 3] === "=" ? 64 : chars.indexOf(str[i + 3]);
+    out += String.fromCharCode((a << 2) | (b >> 4));
+    if (c !== 64) out += String.fromCharCode(((b & 15) << 4) | (c >> 2));
+    if (d !== 64) out += String.fromCharCode(((c & 3) << 6) | d);
+  }
+  return out;
+}
 function jwtExp(token) {
   try {
     const p = token.replace(/^Bearer\s+/i, "").split(".")[1];
-    const json = JSON.parse(atob(p.replace(/-/g, "+").replace(/_/g, "/")));
+    const json = JSON.parse(b64decode(p));
     return json.exp ? json.exp * 1000 : 0;
   } catch (e) { return 0; }
 }
