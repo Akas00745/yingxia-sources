@@ -1,10 +1,12 @@
 /** @type {import('./_venera_.js')} */
-// 秀色女神 (m.xsnvshen.com) 映匣漫画源：图集 = 漫画，图片 = 页面。免登录。
+// 秀色女神 (m.xsnvshen.com) 映匣漫画源 v2：图集 = 漫画，图片 = 页面。免登录。
+// 分类按站点结构分组：高清套图 / 着装 / 风格 / 体征 / 场景 / 地域 / 机构。
+// 图片用 thumb_600x900（无防盗链），原图有 Referer 校验在映匣里会 403。
 
 class XsNvShen extends ComicSource {
     name = "秀色女神"
     key = "xsnvshen"
-    version = "1.2.0"
+    version = "2.0.0"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/Akas00745/yingxia-sources/main/xsnvshen/xsnvshen.js"
     base = "https://m.xsnvshen.com"
@@ -48,34 +50,62 @@ class XsNvShen extends ComicSource {
     }
 
     explore = [
-        {
-            title: "秀人最新",
-            type: "multiPageComicList",
-            load: async (page) => this.loadPath("/album/hd/147/", page),
-        },
-        {
-            title: "高清套图",
-            type: "multiPageComicList",
-            load: async (page) => this.loadPath("/album/hd/", page),
-        },
+        { title: "秀人最新", type: "multiPageComicList", load: async (page) => this.loadPath("/album/hd/147/", page) },
+        { title: "高清套图", type: "multiPageComicList", load: async (page) => this.loadPath("/album/hd/", page) },
+        { title: "女神图集", type: "multiPageComicList", load: async (page) => this.loadPath("/album/", page) },
     ]
 
     category = {
         title: "秀色女神",
         parts: [
             {
-                name: "机构",
+                name: "高清套图",
                 type: "fixed",
-                categories: ["高清套图推荐", "秀人网", "爱蜜社", "头条女神", "美媛馆", "DGC套图", "嗲囡囡", "波萝社", "魅妍社", "爱尤物", "尤果网", "推女神"],
+                categories: ["高清推荐", "秀人网", "爱蜜社", "头条女神", "美媛馆", "DGC套图", "嗲囡囡", "波萝社", "魅妍社", "爱尤物", "尤果网", "推女神"],
                 itemType: "category",
                 categoryParams: ["/album/hd/", "/album/hd/147/", "/album/hd/1/", "/album/hd/89/", "/album/hd/102/", "/album/hd/111/", "/album/hd/113/", "/album/hd/119/", "/album/hd/122/", "/album/hd/127/", "/album/hd/162/", "/album/hd/192/"],
             },
             {
-                name: "标签",
+                name: "着装",
                 type: "fixed",
-                categories: ["女神图集", "性感美女", "诱惑美女", "爱尤物美女", "尤果网美女", "内衣美女", "私房照", "黑丝美女", "岛国美女"],
+                categories: ["丁字裤", "比基尼", "黑丝", "内衣", "湿身", "旗袍", "肚兜", "空姐", "护士", "和服", "制服", "校服", "女仆", "瑜伽服", "婚纱", "拳击宝贝", "角色扮演", "足球宝贝", "篮球宝贝"],
                 itemType: "category",
-                categoryParams: ["/album/", "/album/t2/", "/album/t96/", "/album/t127/", "/album/t162/", "/album/t175/", "/album/t176/", "/album/t183/", "/album/t108/"],
+                categoryParams: ["/album/t167/", "/album/t138/", "/album/t183/", "/album/t175/", "/album/t189/", "/album/t140/", "/album/t146/", "/album/t151/", "/album/t168/", "/album/t173/", "/album/t93/", "/album/t97/", "/album/t115/", "/album/t195/", "/album/t196/", "/album/t184/", "/album/t187/", "/album/t112/", "/album/t186/"],
+            },
+            {
+                name: "风格",
+                type: "fixed",
+                categories: ["性感", "诱惑", "气质", "清纯", "冷艳", "野性", "萌系", "极品", "萝莉", "童颜巨乳", "大尺度"],
+                itemType: "category",
+                categoryParams: ["/album/t2/", "/album/t96/", "/album/t104/", "/album/t107/", "/album/t123/", "/album/t141/", "/album/t114/", "/album/t128/", "/album/t171/", "/album/t100/", "/album/t178/"],
+            },
+            {
+                name: "体征",
+                type: "fixed",
+                categories: ["骨感", "美臀", "肉感", "美腿", "清新", "白嫩", "尤物", "小麦色", "波涛胸涌", "人间胸器", "街拍"],
+                itemType: "category",
+                categoryParams: ["/album/t88/", "/album/t95/", "/album/t185/", "/album/t166/", "/album/t137/", "/album/t130/", "/album/t149/", "/album/t101/", "/album/t131/", "/album/t143/", "/album/t160/"],
+            },
+            {
+                name: "场景",
+                type: "fixed",
+                categories: ["浴室", "户外", "沙滩", "泳池", "家居", "私房照", "中国内地"],
+                itemType: "category",
+                categoryParams: ["/album/t116/", "/album/t126/", "/album/t169/", "/album/t190/", "/album/t161/", "/album/t176/", "/album/t92/"],
+            },
+            {
+                name: "地域",
+                type: "fixed",
+                categories: ["香港", "澳门", "台湾", "日本", "韩国", "马来西亚", "泰国", "欧美", "混血", "爱蜜社"],
+                itemType: "category",
+                categoryParams: ["/album/t155/", "/album/t152/", "/album/t165/", "/album/t108/", "/album/t180/", "/album/t90/", "/album/t156/", "/album/t150/", "/album/t191/", "/album/t1/"],
+            },
+            {
+                name: "机构",
+                type: "fixed",
+                categories: ["尤蜜荟", "蜜桃社", "尤物馆", "美媛馆", "波萝社", "推女郎", "兔几盟", "爱尤物", "尤果网", "青豆客", "推女神", "魅妍社", "头条女神", "克拉女神", "御女郎", "嗲囡囡", "优星馆", "星乐园", "语画界", "秀人网", "影私荟", "治愈系", "糖果画报", "顽味生活", "飞图网", "激萌文化", "模范学院", "花の颜", "YS-Web套图", "DGC套图", "Young Champion", "Bomb.tv", "Sabra.net", "Weekly Young Jump", "Weekly Big Comic Spirits", "@misty", "Weekly Playboy", "Young Magazine"],
+                itemType: "category",
+                categoryParams: ["/album/t133/", "/album/t110/", "/album/t91/", "/album/t102/", "/album/t119/", "/album/t120/", "/album/t121/", "/album/t127/", "/album/t162/", "/album/t163/", "/album/t192/", "/album/t122/", "/album/t89/", "/album/t94/", "/album/t105/", "/album/t113/", "/album/t135/", "/album/t134/", "/album/t193/", "/album/t147/", "/album/t164/", "/album/t170/", "/album/t144/", "/album/t182/", "/album/t109/", "/album/t125/", "/album/t154/", "/album/t136/", "/album/t172/", "/album/t111/", "/album/t117/", "/album/t132/", "/album/t142/", "/album/t174/", "/album/t177/", "/album/t181/", "/album/t188/", "/album/t145/"],
             },
         ],
         enableRankingPage: false,
@@ -95,7 +125,7 @@ class XsNvShen extends ComicSource {
             const html = await this.fetchHtml(`/album/${id}`);
             const title = (html.match(/<title>([^<]+)<\/title>/) || [])[1] || `图集 ${id}`;
             const girl = html.match(/href="\/girl\/(\d+)"[^>]*>([^<]+)</);
-            const cover = (html.match(/(?:thumb_\d+x\d+\/)?album\/\d+\/\d+\/(?:000|cover)\.jpg/) || [])[0];
+            const cover = (html.match(/thumb_600x900\/album\/\d+\/\d+\/000\.jpg/) || [])[0];
             return new ComicDetails({
                 title: title.replace(/_秀色女神$/, ""),
                 cover: cover ? "https://img.xsnvshen.com/" + cover : "",
@@ -107,36 +137,24 @@ class XsNvShen extends ComicSource {
         loadEp: async (comicId, epId) => {
             const images = [];
             const seen = new Set();
-            let girlId = null, titleCount = 0;
             for (let p = 1; p <= 30; p++) {
                 const html = await this.fetchHtml(p > 1 ? `/album/${comicId}?p=${p}` : `/album/${comicId}`);
-                if (p === 1) {
-                    const cm = html.match(/album\/(\d+)\/(\d+)\//);
-                    if (cm) girlId = cm[1];
-                    const tm = html.match(/\[(\d+)P\]/);
-                    if (tm) titleCount = parseInt(tm[1]);
-                }
                 let added = 0;
-                const re = /(?:datafull|src)="(?:https?:)?(\/\/img\.xsnvshen\.com\/(?:thumb_\d+x\d+\/)?album\/\d+\/\d+\/\d+\.jpg)"/g;
+                const re = /src="(?:https?:)?(\/\/img\.xsnvshen\.com\/thumb_600x900\/album\/\d+\/\d+\/\d+\.jpg)"/g;
                 let m;
                 while ((m = re.exec(html)) !== null) {
-                    const u = "https:" + m[1].replace(/thumb_\d+x\d+\//, "");
+                    const u = "https:" + m[1];
                     if (!seen.has(u)) { seen.add(u); images.push(u); added++; }
                 }
                 if (added === 0 || !/pg_next/.test(html)) break;
-            }
-            if (images.length === 0 && girlId && titleCount > 0) {
-                for (let i = 0; i < titleCount; i++) {
-                    images.push(`https://img.xsnvshen.com/album/${girlId}/${comicId}/${String(i).padStart(3, "0")}.jpg`);
-                }
             }
             if (images.length === 0) throw "没有解析到图片，可能站点改版或被拦截";
             images.sort();
             return { images };
         },
 
-        onImageLoad: (url, comicId, epId) => ({ headers: { "Referer": `${this.base}/album/${comicId}`, "User-Agent": this.headers["User-Agent"] } }),
-        onThumbnailLoad: (url) => ({ headers: { "Referer": this.base + "/album/", "User-Agent": this.headers["User-Agent"] } }),
+        onImageLoad: (url, comicId, epId) => ({ headers: { "Referer": `${this.base}/album/${comicId}` } }),
+        onThumbnailLoad: (url) => ({ headers: { "Referer": this.base + "/album/" } }),
 
         link: {
             domains: ["m.xsnvshen.com", "www.xsnvshen.com"],
