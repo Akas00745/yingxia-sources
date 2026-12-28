@@ -6,7 +6,7 @@
 class XsNvShen extends ComicSource {
     name = "秀色女神"
     key = "xsnvshen"
-    version = "2.4.0"
+    version = "2.5.0"
     minAppVersion = "1.4.0"
     url = "https://raw.githubusercontent.com/Akas00745/yingxia-sources/main/xsnvshen/xsnvshen.js"
     base = "https://m.xsnvshen.com"
@@ -17,14 +17,14 @@ class XsNvShen extends ComicSource {
             type: "callback",
             buttonText: "运行",
             callback: async () => {
-                const paths = ["/album/55133"];
+                const paths = ["/album/t183/"];
                 let out = "";
                 for (const path of paths) {
                     try {
                         const res = await Network.get(this.base + path, this.headers);
                         const body = res.body || "";
                         const title = ((body.match(/<title>([^<]{0,12})/) || [])[1] || "?");
-                        out += `${path} 状态${res.status} 长${body.length} 标题:${title} 图集链接${(body.match(/href="\/album\/\d+"/g) || []).length} datafull${(body.match(/datafull/g) || []).length}\n`;
+                        out += `${path} 状态${res.status} 长${body.length} 标题:${title} 图集链接${(body.match(/href="\/album\/\d+"/g) || []).length} 解析${this.parseList(body).length} 首图${(body.match(/<img[^>]{0,80}/) || ["?"])[0]}\n`;
                     } catch (e) { out += `${path} 失败:${e}\n`; }
                 }
                 throw out;
