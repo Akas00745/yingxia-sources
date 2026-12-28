@@ -1,9 +1,13 @@
-// 5A相册 token 抓取/注入/自动刷新 (v2)
+// 5A相册 token 抓取/注入/自动续期 (v3)
 // 规则1: ^https://girl-api\.iaaaaa\.com/ url script-request-header girl-token.js
 // 规则2: ^https://girl-api\.iaaaaa\.com/auth/callback url script-response-body girl-token.js
+// 规则3: ^https://auth\.yiove\.com/ url script-request-header girl-token.js
+// MitM hostname 需包含: girl-api.iaaaaa.com, auth.yiove.com
 const KEY = "girl_access_token";
 const RKEY = "girl_refresh_token";
+const CKEY = "girl_yiove_cookie";
 const CLIENT_ID = "96a872006b10875c7c03";
+const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 
 function b64decode(s) {
   const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -32,9 +36,43 @@ function fmt(ts) {
   const pad = (n) => (n < 10 ? "0" : "") + n;
   return (d.getMonth() + 1) + "月" + d.getDate() + "日 " + pad(d.getHours()) + ":" + pad(d.getMinutes());
 }
+function headerOf(resp, name) {
+  const h = resp.headers || {};
+  for (const k in h) if (k.toLowerCase() === name) return h[k];
+  return "";
+}
+
+// 用 Yiove 登录状态静默换新 token，成功返回 "Bearer xxx"，失败返回 ""
+function silentRelogin() {
+  const cookie = $prefs.valueForKey(CKEY);
+  if (!cookie) return Promise.resolve("");
+  const opts = { redirection: false };
+  return $task.fetch({ url: "https://girl-api.iaaaaa.com/auth/login", headers: { "User-Agent": UA }, opts })
+    .then((r1) => {
+      const loc = headerOf(r1, "location");
+      if (!loc) throw new Error("no authorize url");
+      return $task.fetch({ url: loc, headers: { "User-Agent": UA, "Cookie": cookie }, opts });
+    })
+    .then((r2) => {
+      const loc = headerOf(r2, "location");
+      const m = loc.match(/[?&]code=([^&]+)/);
+      const s = loc.match(/[?&]state=([^&]+)/);
+      if (!m || !s) throw new Error("session expired");
+      return $task.fetch({
+        url: "https://girl-api.iaaaaa.com/auth/callback?code=" + m[1] + "&state=" + s[1],
+        headers: { "User-Agent": UA, "Referer": "https://girl.iaaaaa.com/" }, opts
+      });
+    })
+    .then((r3) => {
+      const data = JSON.parse(r3.body);
+      if (!data.access_token) throw new Error("no token");
+      if (data.refresh_token) $prefs.setValueForKey(data.refresh_token, RKEY);
+      return "Bearer " + data.access_token;
+    })
+    .catch(() => "");
+}
 
 if (typeof $response !== "undefined" && $response.body) {
-  // 登录回调响应：抓 access_token 和 refresh_token（如果有）
   try {
     const data = JSON.parse($response.body);
     const at = data.access_token || data.accessToken || "";
@@ -42,9 +80,17 @@ if (typeof $response !== "undefined" && $response.body) {
     if (at) $prefs.setValueForKey("Bearer " + at, KEY);
     if (rt) $prefs.setValueForKey(rt, RKEY);
     const exp = jwtExp(at);
-    $notify("5A相册", rt ? "已抓到长期凭证，可自动续期" : "只抓到短期凭证，无长期凭证",
-      exp ? "当前凭证有效到 " + fmt(exp) : "");
+    $notify("5A相册", rt ? "已抓到长期凭证，可自动续期" : "短期凭证已保存（2小时）",
+      exp ? "有效到 " + fmt(exp) + "，过期后脚本会尝试自动续期" : "");
   } catch (e) {}
+  $done({});
+} else if ($request.url.indexOf("auth.yiove.com") !== -1) {
+  // 抓 Yiove 登录状态 Cookie（只存本地，用于静默续期）
+  const cookie = $request.headers["Cookie"] || $request.headers["cookie"] || "";
+  if (cookie && $prefs.valueForKey(CKEY) !== cookie) {
+    $prefs.setValueForKey(cookie, CKEY);
+    $notify("5A相册", "已保存登录状态", "凭证过期后将自动续期，无需再登录");
+  }
   $done({});
 } else {
   const headers = $request.headers;
@@ -59,37 +105,21 @@ if (typeof $response !== "undefined" && $response.body) {
   } else {
     const saved = $prefs.valueForKey(KEY);
     const exp = saved ? jwtExp(saved) : 0;
-    const rt = $prefs.valueForKey(RKEY);
-    if (saved && exp > Date.now() + 60000) {
+    if (saved && exp > Date.now() + 300000) {
       headers["Authorization"] = saved;
       $done({ headers });
-    } else if (rt) {
-      // 凭证过期且有长期凭证：自动续期
-      $task.fetch({
-        url: "https://auth.yiove.com/api/login/oauth/refresh_token",
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: "grant_type=refresh_token&client_id=" + CLIENT_ID +
-              "&refresh_token=" + encodeURIComponent(rt)
-      }).then((resp) => {
-        try {
-          const data = JSON.parse(resp.body);
-          const at = data.access_token || "";
-          if (at) {
-            $prefs.setValueForKey("Bearer " + at, KEY);
-            if (data.refresh_token) $prefs.setValueForKey(data.refresh_token, RKEY);
-            headers["Authorization"] = "Bearer " + at;
-            $notify("5A相册", "凭证已自动续期", "有效到 " + fmt(jwtExp(at)));
-          } else if (saved) {
-            headers["Authorization"] = saved;
-            $notify("5A相册", "自动续期失败", "请在 Safari 打开相册刷新一次");
-          }
-        } catch (e) { if (saved) headers["Authorization"] = saved; }
-        $done({ headers });
-      }, () => { if (saved) headers["Authorization"] = saved; $done({ headers }); });
     } else {
-      if (saved) headers["Authorization"] = saved;
-      $done({ headers });
+      silentRelogin().then((fresh) => {
+        if (fresh) {
+          $prefs.setValueForKey(fresh, KEY);
+          headers["Authorization"] = fresh;
+          $notify("5A相册", "凭证已自动续期", "有效到 " + fmt(jwtExp(fresh)));
+        } else {
+          if (saved) headers["Authorization"] = saved;
+          $notify("5A相册", "自动续期失败", "请在 Safari 重新登录一次 5A");
+        }
+        $done({ headers });
+      });
     }
   }
 }
